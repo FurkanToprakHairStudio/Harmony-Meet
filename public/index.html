@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Harmony Meet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ================= 1) GIRIS / KAYIT EKRANI ================= -->
+  <!-- Baslangicta gorunen tek ekran -->
+  <section id="authScreen" class="hm-screen">
+    <div class="hm-lobby-card">
+      <h1>Harmony Meet</h1>
+
+      <!-- Sekmeler: giris / kayit -->
+      <div class="hm-tabs">
+        <button type="button" id="tabGiris" class="hm-tab">Giris</button>
+        <button type="button" id="tabKayit" class="hm-tab hm-tab-active">Kayit Ol</button>
+      </div>
+
+      <input type="email" id="inputEmail" class="hm-input" placeholder="E-posta" autocomplete="email">
+      <input type="password" id="inputSifre" class="hm-input" placeholder="Sifre" autocomplete="current-password">
+
+      <!-- Sadece kayit sekmesinde gorunur -->
+      <div id="sifre2Alan">
+        <input type="password" id="inputSifre2" class="hm-input" placeholder="Sifre tekrar" autocomplete="new-password">
+      </div>
+
+      <button type="button" id="btnAuth" class="hm-btn">Kayit Ol</button>
+
+      <!-- Hata mesajini JS doldurur -->
+      <div id="authHata" class="hm-form-hata"></div>
+    </div>
+  </section>
+
+  <!-- ================= 2) PROFIL KURULUM EKRANI ================= -->
+  <section id="profileScreen" class="hm-screen hm-hidden">
+    <div class="hm-lobby-card">
+      <h1>Profilini olustur</h1>
+
+      <!-- Tiklanabilir foto secme alani; tiklaninca gizli dosya girisi acilir -->
+      <div id="fotoSecici" class="hm-foto-secici">
+        <img id="fotoOnizleme" alt="">
+        <span id="fotoPlaceholder">Foto sec</span>
+      </div>
+
+      <input type="file" id="inputFoto" accept="image/jpeg,image/png,image/webp" class="hm-hidden">
+
+      <input type="text" id="inputAd" class="hm-input" placeholder="Gorunen adiniz" autocomplete="name">
+
+      <button type="button" id="btnProfilKaydet" class="hm-btn">Devam Et</button>
+
+      <div id="profilHata" class="hm-form-hata"></div>
+    </div>
+  </section>
+
+  <!-- ================= 3) ANA SAYFA ================= -->
+  <section id="homeScreen" class="hm-screen hm-hidden">
+
+    <!-- Sag ustteki kullanici seridi -->
+    <div id="kullaniciBar">
+      <img id="barFoto" alt="">
+      <span id="barAd"></span>
+      <button type="button" id="btnCikis" class="hm-btn">Cikis</button>
+    </div>
+
+    <div class="hm-lobby-card">
+      <h1>Toplantiya katil</h1>
+      <p>Oda kodunu girin veya yeni bir toplanti baslatin.</p>
+
+      <input type="text" id="inputRoom" class="hm-input" placeholder="Oda kodu" autocomplete="off">
+
+      <button type="button" id="btnJoin" class="hm-btn">Katil</button>
+      <button type="button" id="btnCreate" class="hm-btn">Yeni Toplanti</button>
+    </div>
+  </section>
+
+  <!-- ================= 4) GORUSME EKRANI ================= -->
+  <section id="roomScreen" class="hm-screen hm-hidden">
+    <header>
+      <span id="roomLabel"></span>
+    </header>
+
+    <!-- Sag ust kose: katilimcilar menusu -->
+    <div class="hm-topbar-right">
+      <button type="button" id="btnMenu" class="hm-btn" aria-label="Katilimcilar" title="Katilimcilar">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Video kutucuklarini JS ekleyecek -->
+    <div id="videoGrid" class="hm-grid"></div>
+
+    <!-- Arac cubugu: mikrofon, kamera, ekran paylasimi, ayril -->
+    <div id="toolbar" class="hm-toolbar">
+      <button type="button" id="btnMic" class="hm-btn" aria-label="Mikrofonu ac/kapat" title="Mikrofonu ac/kapat">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+        </svg>
+      </button>
+
+      <button type="button" id="btnCam" class="hm-btn" aria-label="Kamerayi ac/kapat" title="Kamerayi ac/kapat">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+        </svg>
+      </button>
+
+      <button type="button" id="btnShare" class="hm-btn" aria-label="Ekrani paylas" title="Ekrani paylas">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M20 4H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 12H4V6h16v10zM12 8l-4 4h2.5v3h3v-3H16l-4-4z"/>
+        </svg>
+      </button>
+
+      <button type="button" id="btnLeave" class="hm-btn hm-btn-danger" aria-label="Gorusmeden ayril" title="Gorusmeden ayril">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.73-1.68-1.36-2.66-1.85-.33-.16-.56-.51-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Sol alt kose: toplanti linkini kopyala -->
+    <div class="hm-toolbar-left">
+      <button type="button" id="btnCopyLink" class="hm-btn" aria-label="Linki kopyala" title="Linki kopyala">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Sag taraftaki ayri kontrol: sohbet -->
+    <div class="hm-toolbar-right">
+      <button type="button" id="btnChat" class="hm-btn" aria-label="Sohbeti ac/kapat" title="Sohbeti ac/kapat">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Sohbet paneli -->
+    <aside id="chatPanel" class="hm-chat hm-hidden">
+      <div id="chatMessages"></div>
+      <input type="text" id="chatInput" class="hm-input" placeholder="Mesaj yazin" autocomplete="off">
+      <button type="button" id="btnSendChat" class="hm-btn">Gonder</button>
+    </aside>
+
+    <!-- Katilimcilar paneli: satirlari JS uretir -->
+    <div id="panelKatilimcilar" class="hm-panel hm-hidden">
+      <h3>Katilimcilar</h3>
+      <button type="button" id="btnPanelKapat" class="hm-btn" aria-label="Paneli kapat" title="Paneli kapat">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </svg>
+      </button>
+      <div id="katilimciListesi"></div>
+    </div>
+  </section>
+
+  <!-- Bildirim alani -->
+  <div id="toast"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

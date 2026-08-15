@@ -1,0 +1,1211 @@
+/* ============================================================
+   Harmony Meet - Ana stil dosyasi
+   Hedef: Google Meet gorusme ekraninin birebir benzeri.
+   Tam siyah zemin, yuzen hap arac cubugu, yuvarlak video kutucuklari.
+   Vurgu rengi turkuaz-yesil; MAVI kullanilmadi.
+   ============================================================ */
+
+/* --- Tema degiskenleri --- */
+:root {
+  --hm-zemin: #101010;          /* sayfa zemini: tam siyah */
+  --hm-zemin-2: #1a1a1a;        /* kart / panel zemini */
+  --hm-yuzey: #1f1f1f;          /* arac cubugu hap zemini */
+  --hm-yuzey-2: #2a2a2a;        /* hover zemini */
+  --hm-kenar: #303030;          /* kenarliklar */
+  --hm-metin: #e8eaed;          /* ana metin */
+  --hm-metin-soluk: #9aa0a6;    /* ikincil metin */
+
+  --hm-vurgu: #2fd6a5;          /* turkuaz-yesil vurgu */
+  --hm-vurgu-koyu: #1fa77f;
+  --hm-kirmizi-aktif: #d93025;  /* kapali durum (mikrofon/kamera) */
+  --hm-kirmizi-ayril: #ea4335;  /* ayril butonu */
+
+  --hm-radius: 12px;
+  --hm-radius-tile: 20px;       /* video kutucugu kose yaricapi */
+  --hm-radius-pill: 999px;
+  --hm-gecis: 160ms ease;
+
+  --hm-bosluk: 16px;            /* kenar boslugu */
+  --hm-header-h: 56px;          /* ust bar yuksekligi */
+  --hm-toolbar-alan: 88px;      /* yuzen arac cubugunun kapladigi alt alan */
+  --hm-btn-cap: 48px;           /* daire buton capi */
+}
+
+/* --- Genel sifirlama --- */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--hm-zemin);
+  color: var(--hm-metin);
+  font-family: "Google Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden; /* ekranlar kendi icinde kayar */
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: 0.2px;
+}
+
+p {
+  margin: 0;
+  color: var(--hm-metin-soluk);
+  font-size: 14px;
+}
+
+/* ============================================================
+   EKRANLAR
+   ============================================================ */
+
+/* Tam ekran kaplayan ekran katmani */
+.hm-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--hm-zemin);
+}
+
+/* JS ile gizleme */
+.hm-hidden {
+  display: none !important;
+}
+
+/* --- Lobi ekrani: ayni koyu-siyah dil, sade --- */
+#lobbyScreen {
+  align-items: center;
+  justify-content: center;
+  padding: var(--hm-bosluk);
+}
+
+.hm-lobby-card {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 24px;
+  background: var(--hm-zemin-2);
+  border: 1px solid var(--hm-kenar);
+  border-radius: 20px;
+  text-align: center;
+}
+
+.hm-lobby-card p {
+  margin-bottom: 6px;
+}
+
+/* Lobi butonlari daire degil, genis hap */
+.hm-lobby-card .hm-btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--hm-radius-pill);
+  font-size: 14px;
+}
+
+/* "Oda Olustur" birincil buton */
+#btnCreate {
+  background: var(--hm-vurgu);
+  color: #08120f;
+  font-weight: 600;
+}
+
+#btnCreate:hover {
+  background: var(--hm-vurgu-koyu);
+}
+
+/* ============================================================
+   GORUSME EKRANI
+   ============================================================ */
+
+#roomScreen {
+  position: fixed; /* yuzen arac cubugu ve sohbet paneli buna gore konumlanir */
+  background: var(--hm-zemin);
+}
+
+/* Ust bar: oda adi + link kopyala (cerceve yok, zemine karisir) */
+#roomScreen > header {
+  position: relative;
+  z-index: 6;
+  flex: 0 0 auto;
+  height: var(--hm-header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 var(--hm-bosluk);
+  background: transparent;
+}
+
+#roomLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--hm-metin-soluk);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ust bardaki metinli buton: daire degil, kucuk hap */
+#btnCopyLink {
+  width: auto;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--hm-radius-pill);
+  font-size: 13px;
+}
+
+/* ============================================================
+   VIDEO IZGARASI
+   ============================================================ */
+
+.hm-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  /* Coklu katilimci: esnek izgara */
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-auto-rows: min-content;
+  align-content: center;
+  justify-content: center;
+  /* Icerik tasarsa ust kisim kirpilmasin */
+  align-content: safe center;
+  justify-content: safe center;
+  gap: 12px;
+  /* Kenarlarda bosluk; altta yuzen arac cubugu icin yer birak */
+  padding: 0 var(--hm-bosluk) var(--hm-toolbar-alan);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Video kutucugu */
+.hm-video-tile {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #1a1a1a;
+  border-radius: var(--hm-radius-tile);
+  overflow: hidden;                 /* tasma gizli */
+  transition: box-shadow var(--hm-gecis);
+}
+
+.hm-video-tile video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #1a1a1a;
+}
+
+/* TEK kisi: kutucuk ekranin neredeyse tamamini kaplar */
+.hm-grid > .hm-video-tile:only-child {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  height: calc(100vh - 140px);
+  width: 100%;
+}
+
+/* Kutucugun sol altindaki isim etiketi */
+.hm-tile-name {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  max-width: calc(100% - 32px);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Konusan katilimci: parlak turkuaz kenarlik */
+.hm-tile--speaking {
+  box-shadow:
+    inset 0 0 0 3px var(--hm-vurgu),
+    0 0 18px rgba(47, 214, 165, 0.35);
+}
+
+/* ------------------------------------------------------------
+   KAMERA KAPALI DURUMU
+   .hm-tile--camoff eklenince video gizlenir, avatar gorunur
+   ------------------------------------------------------------ */
+
+/* Varsayilan: avatar ve bas harf gizli */
+.hm-tile-avatar,
+.hm-tile-initials {
+  display: none;
+}
+
+.hm-tile--camoff video {
+  display: none;
+}
+
+/* Yumusak radyal degrade (koyu bordo / gri ton) */
+.hm-tile--camoff {
+  background: radial-gradient(
+    circle at 50% 45%,
+    #3d2429 0%,
+    #2a1e21 42%,
+    #1a1a1a 100%
+  );
+}
+
+/* Ortalanmis 110px avatar dairesi */
+.hm-tile--camoff .hm-tile-avatar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  overflow: hidden;                 /* tasma gizli */
+  background: #2a2a2a;
+  z-index: 1;
+}
+
+.hm-tile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Avatar yoksa: daire icinde buyuk bas harf */
+.hm-tile--camoff .hm-tile-initials {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: #3c3c3c;
+  color: #fff;
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+  z-index: 1;
+}
+
+/* Bas harf, avatar dairesinin ICINDE ise dairenin tamamini doldurur */
+.hm-tile-avatar .hm-tile-initials {
+  position: static;
+  transform: none;
+  width: 100%;
+  height: 100%;
+}
+
+/* ============================================================
+   ARAC CUBUGU (ekranin altinda yuzen hap)
+   ============================================================ */
+
+.hm-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--hm-bosluk);
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;                    /* butonlar arasi */
+  padding: 8px;                /* ic bosluk */
+  background: var(--hm-yuzey);
+  border-radius: 30px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Sohbet butonu: sag kenarda ayri kucuk hap kapsayici */
+.hm-toolbar-right {
+  position: absolute;
+  right: var(--hm-bosluk);
+  bottom: var(--hm-bosluk);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--hm-yuzey);
+  border-radius: 30px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ============================================================
+   BUTONLAR
+   ============================================================ */
+
+/* Temel buton: 48px tam daire, beyaz ikon */
+.hm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--hm-btn-cap);
+  height: var(--hm-btn-cap);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: background var(--hm-gecis), color var(--hm-gecis),
+              transform var(--hm-gecis);
+}
+
+.hm-btn:hover {
+  background: rgba(255, 255, 255, 0.20);   /* hover'da acilir */
+}
+
+.hm-btn:active {
+  transform: scale(0.96);
+}
+
+.hm-btn:focus-visible {
+  outline: 2px solid var(--hm-vurgu);
+  outline-offset: 2px;
+}
+
+.hm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hm-btn svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+/* Kapali durum (mikrofon/kamera kapali): kirmizi zemin, beyaz ikon */
+.hm-btn-active {
+  background: var(--hm-kirmizi-aktif);
+  color: #fff;
+}
+
+.hm-btn-active:hover {
+  background: #c5221f;
+}
+
+/* Ayril: daire degil, 92x48 genis hap, tam kirmizi */
+.hm-btn-danger {
+  width: 92px;
+  height: var(--hm-btn-cap);
+  border-radius: 30px;
+  background: var(--hm-kirmizi-ayril);
+  color: #fff;
+}
+
+.hm-btn-danger:hover {
+  background: #d33b2c;
+}
+
+/* ============================================================
+   METIN GIRISLERI
+   ============================================================ */
+
+.hm-input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--hm-kenar);
+  border-radius: var(--hm-radius);
+  background: #262626;
+  color: var(--hm-metin);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color var(--hm-gecis), box-shadow var(--hm-gecis);
+}
+
+.hm-input::placeholder {
+  color: #7a7a7a;
+}
+
+.hm-input:focus {
+  outline: none;
+  border-color: var(--hm-vurgu);
+  box-shadow: 0 0 0 3px rgba(47, 214, 165, 0.18);
+}
+
+/* ============================================================
+   SOHBET PANELI (sagdan kayan koyu panel)
+   ============================================================ */
+
+.hm-chat {
+  position: absolute;
+  top: var(--hm-header-h);
+  right: var(--hm-bosluk);
+  bottom: var(--hm-toolbar-alan);
+  z-index: 9;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--hm-zemin-2);
+  border: 1px solid var(--hm-kenar);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  animation: hm-kaydir 180ms ease;
+}
+
+/* Sagdan iceri kayma */
+@keyframes hm-kaydir {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Mesaj listesi: kalan alani doldurur ve kendi icinde kayar */
+#chatMessages {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Gonder butonu metinli: daire degil, hap */
+#btnSendChat {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--hm-radius-pill);
+  background: var(--hm-vurgu);
+  color: #08120f;
+  font-weight: 600;
+}
+
+#btnSendChat:hover {
+  background: var(--hm-vurgu-koyu);
+}
+
+/* Karsi tarafin mesaji: sola yasli balon */
+.hm-chat-msg {
+  max-width: 85%;
+  margin-right: auto;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: #262626;
+  font-size: 14px;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Kendi mesajim: saga yasli, vurgu renkli */
+.hm-chat-msg--own {
+  margin-right: 0;
+  margin-left: auto;
+  border-radius: 14px 14px 4px 14px;
+  background: rgba(47, 214, 165, 0.16);
+  color: #d7fff2;
+}
+
+/* ============================================================
+   BILDIRIM (TOAST)
+   ============================================================ */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 110px;              /* yuzen arac cubugunun ustunde */
+  z-index: 50;
+  max-width: min(90vw, 420px);
+  padding: 11px 18px;
+  border-radius: var(--hm-radius-pill);
+  background: #303030;
+  color: var(--hm-metin);
+  font-size: 14px;
+  text-align: center;
+  /* Varsayilan: gorunmez */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(10px);
+  transition: opacity var(--hm-gecis), transform var(--hm-gecis),
+              visibility var(--hm-gecis);
+}
+
+/* JS bu sinifi ekleyince gorunur olur */
+#toast.hm-toast-show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+   KAYDIRMA CUBUGU (koyu tema)
+   ============================================================ */
+
+.hm-grid::-webkit-scrollbar,
+#chatMessages::-webkit-scrollbar {
+  width: 8px;
+}
+
+.hm-grid::-webkit-scrollbar-thumb,
+#chatMessages::-webkit-scrollbar-thumb {
+  background: #3c3c3c;
+  border-radius: 8px;
+}
+
+.hm-grid::-webkit-scrollbar-track,
+#chatMessages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ============================================================
+   MOBIL UYUM (768px alti)
+   ============================================================ */
+
+@media (max-width: 768px) {
+  :root {
+    --hm-bosluk: 10px;
+    --hm-btn-cap: 42px;
+    --hm-toolbar-alan: 76px;
+  }
+
+  /* Izgara tek sutun */
+  .hm-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  /* Tek kisi kutucugu ekrana sigsin */
+  .hm-grid > .hm-video-tile:only-child {
+    height: calc(100vh - 130px);
+  }
+
+  /* Arac cubugu daralir */
+  .hm-toolbar {
+    gap: 6px;
+    padding: 6px;
+    /* Sohbet butonuna yer birakmak icin biraz sola kayar */
+    left: 50%;
+  }
+
+  .hm-btn-danger {
+    width: 74px;
+  }
+
+  .hm-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hm-toolbar-right {
+    padding: 6px;
+  }
+
+  /* Kamera kapali avatari kucult */
+  .hm-tile--camoff .hm-tile-avatar,
+  .hm-tile--camoff .hm-tile-initials {
+    width: 88px;
+    height: 88px;
+  }
+
+  .hm-tile--camoff .hm-tile-initials {
+    font-size: 36px;
+  }
+
+  /* Sohbet paneli tam ekran */
+  .hm-chat {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    z-index: 20;
+  }
+
+  #toast {
+    bottom: 96px;
+  }
+}
+
+/* Cok dar ekranlarda lobi karti nefes alsin */
+@media (max-width: 400px) {
+  .hm-lobby-card {
+    padding: 22px 16px;
+  }
+}
+
+/* Hareket azaltma tercihi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  .hm-chat {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   GIRIS / KAYIT, PROFIL VE ANASAYFA EKRANLARI
+   (yukaridaki kurallarin hicbiri degistirilmedi; bu bolum ek)
+   ============================================================ */
+
+/* --- Ekranlarin ortalanmasi: lobi ekraniyla ayni dil --- */
+#authScreen,
+#profileScreen,
+#homeScreen {
+  align-items: center;
+  justify-content: center;
+  padding: var(--hm-bosluk);
+}
+
+/* Giris/kayit ve profil kartlari dar kalir */
+#authScreen .hm-lobby-card,
+#profileScreen .hm-lobby-card {
+  max-width: 380px;
+  gap: 14px;
+}
+
+/* ------------------------------------------------------------
+   SEKMELER (Giris / Kayit) — kartin ustunde, yan yana
+   ------------------------------------------------------------ */
+
+.hm-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-bottom: 2px solid transparent;   /* aktif degilken cizgi yok */
+  border-radius: 0;
+  background: transparent;
+  color: var(--hm-metin-soluk);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: color var(--hm-gecis), border-color var(--hm-gecis);
+}
+
+.hm-tab:hover {
+  background: transparent;
+  color: var(--hm-metin);
+}
+
+.hm-tab:focus-visible {
+  outline: 2px solid var(--hm-vurgu);
+  outline-offset: 2px;
+}
+
+/* Secili sekme: turkuaz-yesil alt cizgi + beyaz metin */
+.hm-tab-active {
+  border-bottom-color: var(--hm-vurgu);
+  background: transparent;
+  color: #fff;
+}
+
+/* Sekmeler bir sarmalayici icindeyse de yan yana kalsin */
+#authScreen .hm-tab {
+  vertical-align: bottom;
+}
+
+/* ------------------------------------------------------------
+   FORM HATA MESAJI
+   ------------------------------------------------------------ */
+
+.hm-form-hata {
+  margin: 0;
+  color: var(--hm-kirmizi-ayril);   /* #ea4335 */
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* Bos oldugunda hic yer kaplamaz */
+.hm-form-hata:empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------
+   PROFIL FOTOGRAFI SECICI (120px tam daire)
+   ------------------------------------------------------------ */
+
+.hm-foto-secici {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 120px;
+  height: 120px;
+  margin: 4px auto;                    /* kart icinde ortali */
+  padding: 8px;
+  border: 2px dashed var(--hm-kenar);
+  border-radius: 50%;                  /* tam daire */
+  background: var(--hm-yuzey);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color var(--hm-gecis), background var(--hm-gecis);
+}
+
+.hm-foto-secici:hover {
+  border-color: var(--hm-vurgu);
+  background: var(--hm-yuzey-2);
+}
+
+.hm-foto-secici:focus-visible {
+  outline: 2px solid var(--hm-vurgu);
+  outline-offset: 3px;
+}
+
+/* Ortadaki bilgi yazisi */
+#fotoPlaceholder {
+  color: var(--hm-metin-soluk);
+  font-size: 12px;
+  line-height: 1.3;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Secilen fotograf: daireyi tamamen doldurur, yaziyi orter */
+#fotoOnizleme {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  z-index: 1;
+}
+
+/* Kaynak yoksa gorunmesin */
+#fotoOnizleme:not([src]),
+#fotoOnizleme[src=""] {
+  display: none;
+}
+
+/* Gizli dosya girisi ekranda yer kaplamasin */
+.hm-foto-secici input[type="file"] {
+  display: none;
+}
+
+/* ------------------------------------------------------------
+   ANASAYFA — sag ust kullanici cubugu
+   ------------------------------------------------------------ */
+
+#kullaniciBar {
+  position: absolute;
+  top: var(--hm-bosluk);
+  right: var(--hm-bosluk);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#barFoto {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--hm-yuzey-2);
+}
+
+#barAd {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kucuk, sade cikis butonu */
+#btnCikis {
+  width: auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--hm-kenar);
+  border-radius: var(--hm-radius-pill);
+  background: transparent;
+  color: var(--hm-metin-soluk);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#btnCikis:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hm-metin);
+}
+
+/* ------------------------------------------------------------
+   ANASAYFA — oda kodu satiri (kod + Katil + Olustur yan yana)
+   ------------------------------------------------------------ */
+
+#homeScreen .hm-lobby-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  max-width: 460px;
+  text-align: center;
+}
+
+/* Baslik, aciklama, hata gibi ogeler satirin tamamini kaplar */
+#homeScreen .hm-lobby-card > * {
+  grid-column: 1 / -1;
+}
+
+#homeScreen #inputRoom {
+  grid-column: 1 / 2;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+}
+
+#homeScreen #btnJoin,
+#homeScreen #btnCreate {
+  width: auto;
+  height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+#homeScreen #btnJoin {
+  grid-column: 2 / 3;
+}
+
+#homeScreen #btnCreate {
+  grid-column: 3 / 4;
+}
+
+/* ============================================================
+   MOBIL UYUM — yeni ekranlar (768px alti)
+   ============================================================ */
+
+@media (max-width: 768px) {
+  /* Kartlar tam genislige yakin */
+  #authScreen .hm-lobby-card,
+  #profileScreen .hm-lobby-card,
+  #homeScreen .hm-lobby-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 22px 16px;
+  }
+
+  /* Foto secici kuculur */
+  .hm-foto-secici {
+    width: 100px;
+    height: 100px;
+  }
+
+  #fotoPlaceholder {
+    font-size: 11px;
+  }
+
+  /* Sekmeler daralir */
+  .hm-tab {
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  /* Oda kodu satiri alt alta */
+  #homeScreen .hm-lobby-card {
+    grid-template-columns: 1fr;
+  }
+
+  #homeScreen #inputRoom,
+  #homeScreen #btnJoin,
+  #homeScreen #btnCreate {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  /* Kullanici cubugu kartin ustune binmesin */
+  #homeScreen {
+    padding-top: 60px;
+  }
+
+  #barAd {
+    max-width: 110px;
+  }
+}
+
+/* ============================================================
+   GORUSME EKRANI — KOSE KONTROLLERI VE YAN PANEL
+   (yukaridaki kurallarin hicbiri degistirilmedi; bu bolum ek)
+   ============================================================ */
+
+/* --- Sol alt kontrol grubu ---
+   Video kutucugunun sol alt yuvarlak kosesine binmemesi icin kutucuklarin
+   altinda kalan seride, alt arac cubugu ile ayni dikey hizada durur. */
+.hm-toolbar-left {
+  position: absolute;
+  left: 24px;
+  bottom: var(--hm-bosluk);                      /* arac cubugu ile ayni taban */
+  height: calc(var(--hm-btn-cap) + 16px);        /* arac cubugu yuksekligi */
+  z-index: 12;
+  display: flex;
+  align-items: center;                            /* dikeyde arac cubugu hizasi */
+  gap: 8px;
+}
+
+/* Icindeki butonlar 48px daire kalir */
+.hm-toolbar-left .hm-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+/* --- Sag ust: menu butonu ---
+   Video alaninin uzerine binmez; #roomLabel ile ayni baslik seridinde,
+   dikeyde ortalanmis olarak ekranin sag ucunda durur. */
+.hm-topbar-right {
+  position: absolute;
+  top: 0;
+  right: 24px;
+  height: var(--hm-header-h);                     /* baslik seridi yuksekligi */
+  z-index: 12;                                    /* hicbir seyin altinda kalmaz */
+  display: flex;
+  align-items: center;                            /* seritte dikey ortali */
+  gap: 8px;
+}
+
+.hm-topbar-right #btnMenu {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;                             /* tam daire */
+  background: rgba(0, 0, 0, 0.55);                /* yari saydam koyu zemin */
+  color: #fff;
+}
+
+.hm-topbar-right #btnMenu:hover {
+  background: rgba(0, 0, 0, 0.72);                /* hover'da acilir */
+}
+
+/* ============================================================
+   SAGDAN ACILAN YAN PANEL
+   ============================================================ */
+
+.hm-panel {
+  position: absolute;
+  top: var(--hm-header-h);
+  right: 16px;
+  bottom: var(--hm-toolbar-alan);
+  z-index: 9;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: #1f1f1f;
+  border: 1px solid var(--hm-kenar);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* .hm-hidden zaten display:none !important veriyor; flex onu ezmesin */
+.hm-panel.hm-hidden {
+  display: none !important;
+}
+
+/* Panel basligi */
+.hm-panel h3 {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding-right: 40px;              /* kapat butonuna yer */
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 32px;
+}
+
+/* Sag ustteki kucuk kapatma butonu */
+#btnPanelKapat {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--hm-gecis);
+}
+
+#btnPanelKapat:hover {
+  background: rgba(255, 255, 255, 0.20);
+}
+
+#btnPanelKapat svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+/* Panel kendi kaydirma cubugu */
+.hm-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+.hm-panel::-webkit-scrollbar-thumb {
+  background: #3c3c3c;
+  border-radius: 8px;
+}
+
+.hm-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ============================================================
+   KATILIMCI SATIRI
+   ============================================================ */
+
+.hm-katilimci-satir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hm-katilimci-satir:last-child {
+  border-bottom: none;
+}
+
+/* Profil fotografi */
+.hm-katilimci-foto {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--hm-yuzey-2);
+}
+
+/* Kaynak yoksa fotograf gizlenir, yerini bas harf dairesi alir */
+.hm-katilimci-foto:not([src]),
+.hm-katilimci-foto[src=""] {
+  display: none;
+}
+
+/* Fotograf yerine bas harf: ayni olcu, turkuaz-yesil zemin, koyu metin */
+.hm-katilimci-harf {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hm-vurgu);
+  color: #08120f;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+/* Katilimci adi */
+.hm-katilimci-ad {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   MOBIL UYUM — kose kontrolleri ve panel (768px alti)
+   ============================================================ */
+
+@media (max-width: 768px) {
+  /* Ikisi de ekran disina tasmaz, 12px ic bosluk ile kenarda durur */
+  .hm-toolbar-left {
+    left: 12px;
+    bottom: 12px;
+  }
+
+  .hm-topbar-right {
+    top: 0;
+    right: 12px;
+  }
+
+  .hm-topbar-right #btnMenu {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Panel tam ekran */
+  .hm-panel {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    z-index: 20;
+  }
+}

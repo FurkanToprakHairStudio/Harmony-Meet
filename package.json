@@ -1,0 +1,30 @@
+{
+  "name": "harmony-meet",
+  "version": "1.0.0",
+  "description": "Harmony Meet - Google Meet benzeri, farkli aglardan calisan goruntulu gorusme uygulamasi (WebRTC + Socket.IO)",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "webrtc",
+    "socket.io",
+    "video-call",
+    "meet"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.7.5"
+  }
+}
